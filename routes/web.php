@@ -40,6 +40,11 @@ Route::controller(AuthController::class)
         Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
         Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])
             ->middleware('throttle:5,1')->name('password.email');
+        Route::post('/forgot-password/phone', [PasswordResetController::class, 'sendPhoneRecovery'])
+            ->middleware('throttle:5,1')->name('password.phone');
+        Route::get('/recover-account/{token}', [PasswordResetController::class, 'accountRecoveryForm'])->name('account-recovery.form');
+        Route::post('/recover-account', [PasswordResetController::class, 'recoverAccount'])
+            ->middleware('throttle:10,1')->name('account-recovery.update');
         Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
         Route::post('/reset-password', [PasswordResetController::class, 'reset'])
             ->middleware('throttle:10,1')->name('password.update');
