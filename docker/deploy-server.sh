@@ -74,8 +74,20 @@ fi
 mkdir -p "$backup_root" "$backup"
 chmod 700 "$backup_root" "$backup"
 
-old_image="$(docker inspect aloha-app-app-1 --format '{{.Image}}')"
-docker tag "$old_image" "aloha-app:rollback-base-$stamp"
+old_container="aloha-app-app-1"
+old_image="$(docker inspect "$old_container" --format '{{.Image}}')"
+rollback_base="aloha-app:rollback-base-$stamp"
+if docker image inspect "$old_image" >/dev/null 2>&1; then
+    docker tag "$old_image" "$rollback_base"
+else
+    echo "Previous image $old_image is missing; snapshotting the running app for rollback."
+    docker export "$old_container" | docker import \
+        --change 'WORKDIR /var/www/html' \
+        --change 'ENTRYPOINT ["aloha-entrypoint"]' \
+        --change 'CMD ["apache2-foreground"]' \
+        --change 'ENV APACHE_DOCUMENT_ROOT=/var/www/html/public' \
+        - "$rollback_base" >/dev/null
+fi
 
 # Prepare and build the exact commit before interrupting production traffic.
 (
@@ -88,7 +100,7 @@ cp -p "$project/.env" "$staging/.env"
 chmod 600 "$backup/.env" "$staging/.env"
 compose_in "$staging" config --quiet
 docker build \
-    --build-arg "BASE_IMAGE=aloha-app:rollback-base-$stamp" \
+    --build-arg "BASE_IMAGE=$rollback_base" \
     -f "$staging/docker/rollback.Dockerfile" \
     -t "aloha-app:rollback-$stamp" \
     "$staging"
