@@ -15,7 +15,7 @@ class BotconversaService
         string $storeName,
     ): array
     {
-        $webhookUrl = config('services.botconversa.webhooks.new_order');
+        $webhookUrl = \App\Models\BotconversaWebhookSetting::url('new_order');
 
         if (empty($webhookUrl)) {
             return [

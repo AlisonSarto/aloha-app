@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Client;
 use App\Models\User;
+use App\Models\BotconversaWebhookSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -18,6 +19,7 @@ class PasswordResetTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
         config(['app.key' => 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=']);
         Role::create(['name' => 'client', 'guard_name' => 'web']);
         Role::create(['name' => 'admin', 'guard_name' => 'web']);
@@ -46,6 +48,16 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_saved_password_reset_webhook_overrides_the_environment_fallback(): void
+    {
+        Http::fake(['*' => Http::response([], 200)]);
+        BotconversaWebhookSetting::create(['key' => 'password_reset', 'url' => 'https://saved.example/reset']);
+        $user = $this->createClient();
+
+        $this->post(route('password.email'), ['email' => $user->email])->assertRedirect()->assertSessionHas('status');
+        Http::assertSent(fn ($request) => $request->url() === 'https://saved.example/reset');
     }
 
     public function test_unknown_and_non_client_emails_get_the_same_generic_response_without_webhook(): void

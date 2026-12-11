@@ -124,6 +124,7 @@
                             { name: 'Tabela de Preços', url: '/admin/price-tables',    icon: 'fa-table' },
                             { name: 'Cupons',           url: '/admin/coupons',         icon: 'fa-ticket' },
                             { name: 'Entrega',          url: '/admin/delivery-config', icon: 'fa-truck' },
+                            { name: 'Webhooks',          url: '/admin/webhooks',        icon: 'fa-link' },
                         ]
                     },
                 ];
