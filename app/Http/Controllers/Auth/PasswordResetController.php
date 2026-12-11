@@ -52,7 +52,7 @@ class PasswordResetController extends Controller
                 return Password::INVALID_USER;
             }
 
-            $webhook = \\App\\Models\\BotconversaWebhookSetting::url('password_reset');
+            $webhook = \App\Models\BotconversaWebhookSetting::url('password_reset');
             if (!$webhook) {
                 $broker->deleteToken($resetUser);
                 return Password::RESET_LINK_SENT;
