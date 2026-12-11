@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -46,33 +45,37 @@ class PasswordResetController extends Controller
         }
 
         $broker = Password::broker();
-        $token = $broker->createToken($user);
-
-        // Laravel returns its throttle status as a string instead of throwing.
-        if ($token === Password::RESET_THROTTLED) {
-            return back()->with('status', self::GENERIC_MESSAGE);
-        }
-
-        $webhook = config('services.botconversa.webhooks.password_reset');
-        if (!$webhook) {
-            $broker->deleteToken($user);
-            return back()->with('status', self::GENERIC_MESSAGE);
-        }
-
-        $link = route('password.reset', ['token' => $token, 'email' => $user->email]);
-
-        try {
-            $response = Http::timeout(10)->post($webhook, [
-                'telefone' => $user->client->phone,
-                'link_recuperacao' => $link,
-            ]);
-
-            if (!$response->successful()) {
-                $broker->deleteToken($user);
+        $broker->sendResetLink(['email' => $user->email], function (User $resetUser, string $token) use ($broker) {
+            $client = $resetUser->client;
+            if (!$resetUser->hasRole('client') || !$client?->phone) {
+                $broker->deleteToken($resetUser);
+                return Password::INVALID_USER;
             }
-        } catch (ConnectionException) {
-            $broker->deleteToken($user);
-        }
+
+            $webhook = config('services.botconversa.webhooks.password_reset');
+            if (!$webhook) {
+                $broker->deleteToken($resetUser);
+                return Password::RESET_LINK_SENT;
+            }
+
+            $resetPath = route('password.reset', ['token' => $token, 'email' => $resetUser->email], false);
+            $link = rtrim((string) config('app.url'), '/') . $resetPath;
+
+            try {
+                $response = Http::timeout(10)->post($webhook, [
+                    'telefone' => $client->phone,
+                    'link_recuperacao' => $link,
+                ]);
+
+                if (!$response->successful()) {
+                    $broker->deleteToken($resetUser);
+                }
+            } catch (\Throwable) {
+                $broker->deleteToken($resetUser);
+            }
+
+            return Password::RESET_LINK_SENT;
+        });
 
         return back()->with('status', self::GENERIC_MESSAGE);
     }

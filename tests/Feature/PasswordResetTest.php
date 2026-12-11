@@ -18,6 +18,7 @@ class PasswordResetTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.key' => 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=']);
         Role::create(['name' => 'client', 'guard_name' => 'web']);
         Role::create(['name' => 'admin', 'guard_name' => 'web']);
         config(['services.botconversa.webhooks.password_reset' => 'https://hooks.example.test/reset']);
@@ -26,20 +27,24 @@ class PasswordResetTest extends TestCase
 
     public function test_client_receives_the_registered_phone_and_reset_link_via_webhook(): void
     {
-        Http::fake(['hooks.example.test/*' => Http::response([], 200)]);
+        Http::fake(['*' => Http::response([], 200)]);
         $user = $this->createClient();
 
-        $this->post(route('password.email'), ['email' => $user->email])
+        $this->withServerVariables(['HTTP_HOST' => 'aloha.example.test', 'HTTPS' => 'on'])
+            ->post(route('password.email'), ['email' => $user->email])
             ->assertRedirect()
             ->assertSessionHas('status');
 
         Http::assertSent(function ($request) use ($user) {
             $link = $request['link_recuperacao'];
 
-            return $request->url() === 'https://hooks.example.test/reset'
-                && $request['telefone'] === '5511999999999'
-                && str_starts_with($link, 'https://aloha.example.test/reset-password/')
-                && str_contains($link, 'email=' . urlencode($user->email));
+            self::assertSame('https://hooks.example.test/reset', $request->url());
+            self::assertSame('5511999999999', $request['telefone']);
+            self::assertSame('aloha.example.test', parse_url($link, PHP_URL_HOST));
+            self::assertStringStartsWith('/reset-password/', parse_url($link, PHP_URL_PATH));
+            self::assertStringContainsString('email=' . urlencode($user->email), $link);
+
+            return true;
         });
     }
 
@@ -99,13 +104,26 @@ class PasswordResetTest extends TestCase
 
     public function test_a_second_reset_request_within_the_throttle_window_does_not_send_another_webhook(): void
     {
-        Http::fake(['hooks.example.test/*' => Http::response([], 200)]);
+        Http::fake(['*' => Http::response([], 200)]);
         $user = $this->createClient();
 
         $this->post(route('password.email'), ['email' => $user->email])->assertSessionHas('status');
         Http::assertSentCount(1);
         $this->post(route('password.email'), ['email' => $user->email])->assertSessionHas('status');
         Http::assertSentCount(1);
+    }
+
+    public function test_webhook_failure_keeps_the_response_generic_and_discards_the_token(): void
+    {
+        Http::fake(['*' => Http::response([], 503)]);
+        $user = $this->createClient();
+
+        $response = $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => $user->email]);
+
+        $response->assertRedirect(route('password.request'))
+            ->assertSessionHas('status', 'Se os dados estiverem corretos, você receberá uma mensagem com as instruções para redefinir sua senha.');
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
     }
 
     private function createClient(): User
