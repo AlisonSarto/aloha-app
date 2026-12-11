@@ -141,7 +141,7 @@ class PasswordResetController extends Controller
                     ['user_id' => $user->id],
                     ['token_hash' => hash('sha256', $token), 'created_at' => now()]
                 );
-                $webhook = \\App\\Models\\BotconversaWebhookSetting::url('password_reset');
+                $webhook = \App\Models\BotconversaWebhookSetting::url('password_reset');
                 if ($webhook) {
                     try {
                         $link = rtrim((string) config('app.url'), '/') . route('account-recovery.form', ['token' => $token], false);
@@ -152,7 +152,7 @@ class PasswordResetController extends Controller
                         if (!$response->successful()) {
                             DB::table('account_recovery_tokens')->where('user_id', $user->id)->delete();
                         }
-                    } catch (\\Throwable) {
+                    } catch (\Throwable) {
                         DB::table('account_recovery_tokens')->where('user_id', $user->id)->delete();
                     }
                 } else {

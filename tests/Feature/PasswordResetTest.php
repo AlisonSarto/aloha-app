@@ -73,7 +73,9 @@ class PasswordResetTest extends TestCase
 
         $unknown->assertRedirect(route('password.request'))->assertSessionHas('status');
         $nonClient->assertRedirect(route('password.request'))->assertSessionHas('status');
-        $this->assertSame($unknown->getSession()->get('status'), $nonClient->getSession()->get('status'));
+        $generic = 'Se os dados estiverem corretos, você receberá uma mensagem com as instruções para redefinir sua senha.';
+        $unknown->assertSessionHas('status', $generic);
+        $nonClient->assertSessionHas('status', $generic);
         Http::assertNothingSent();
     }
 
@@ -173,7 +175,9 @@ class PasswordResetTest extends TestCase
 
         $unknown = $this->from(route('password.request'))->post(route('password.phone'), ['phone' => '5511777777777']);
         $nonClient = $this->from(route('password.request'))->post(route('password.phone'), ['phone' => '5511888888888']);
-        $this->assertSame($unknown->getSession()->get('status'), $nonClient->getSession()->get('status'));
+        $generic = 'Se o telefone estiver cadastrado, você receberá uma mensagem com as instruções para recuperar sua conta.';
+        $unknown->assertSessionHas('status', $generic);
+        $nonClient->assertSessionHas('status', $generic);
         Http::assertNothingSent();
     }
 
