@@ -26,6 +26,19 @@
                 </div>
                 <button type="submit" class="w-full rounded-lg bg-green-600 px-4 py-3 text-base font-semibold text-white shadow-sm transition-colors hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">Enviar instruções</button>
             </form>
+            <div class="my-6 border-t border-gray-200"></div>
+            <h2 class="text-center text-lg font-semibold text-gray-900">Esqueceu o e-mail também?</h2>
+            <p class="mt-2 text-center text-sm text-gray-600">Informe o telefone cadastrado para receber um link pelo WhatsApp e atualizar seu e-mail e senha.</p>
+            <form action="{{ route('password.phone') }}" method="POST" class="mt-4 space-y-4">
+                @csrf
+                <div>
+                    <label for="phone" class="mb-1 block text-sm font-medium text-gray-700">Telefone</label>
+                    <input id="phone" name="phone" type="tel" value="{{ old('phone') }}" required autocomplete="tel"
+                        class="block w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base text-gray-900 shadow-sm focus:border-green-500 focus:ring-green-500" />
+                    @error('phone')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+                <button type="submit" class="w-full rounded-lg border border-green-600 px-4 py-3 text-base font-semibold text-green-700">Recuperar e-mail e senha</button>
+            </form>
             <div class="mt-6 text-center">
                 <a href="{{ route('login') }}" class="text-sm font-medium text-green-600 hover:text-green-500">Voltar para o login</a>
             </div>

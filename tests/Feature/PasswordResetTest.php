@@ -138,6 +138,45 @@ class PasswordResetTest extends TestCase
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
     }
 
+    public function test_phone_recovery_sends_generic_link_and_updates_client_email_and_password_once(): void
+    {
+        Http::fake(['*' => Http::response([], 200)]);
+        $user = $this->createClient();
+
+        $this->from(route('password.request'))->post(route('password.phone'), ['phone' => $user->client->phone])
+            ->assertRedirect(route('password.request'))->assertSessionHas('status');
+        Http::assertSent(function ($request) {
+            self::assertSame('5511999999999', $request['telefone']);
+            self::assertStringContainsString('/recover-account/', $request['link_recuperacao']);
+            return true;
+        });
+        $token = \Illuminate\Support\Str::after(Http::recorded()->first()[0]['link_recuperacao'], '/recover-account/');
+        $this->get(route('account-recovery.form', ['token' => $token]))->assertOk()->assertSee('Novo e-mail');
+        $this->post(route('account-recovery.update'), [
+            'token' => $token, 'email' => 'new@example.test', 'email_confirmation' => 'new@example.test',
+            'password' => 'new-password-2026', 'password_confirmation' => 'new-password-2026',
+        ])->assertRedirect(route('login'));
+        $this->assertSame('new@example.test', $user->fresh()->email);
+        $this->assertTrue(Hash::check('new-password-2026', $user->fresh()->password));
+        $this->post(route('account-recovery.update'), [
+            'token' => $token, 'email' => 'again@example.test', 'email_confirmation' => 'again@example.test',
+            'password' => 'new-password-2026', 'password_confirmation' => 'new-password-2026',
+        ])->assertSessionHasErrors('token');
+    }
+
+    public function test_phone_recovery_does_not_disclose_unknown_phone_or_allow_admin_account(): void
+    {
+        Http::fake();
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+        Client::create(['user_id' => $admin->id, 'phone' => '5511888888888']);
+
+        $unknown = $this->from(route('password.request'))->post(route('password.phone'), ['phone' => '5511777777777']);
+        $nonClient = $this->from(route('password.request'))->post(route('password.phone'), ['phone' => '5511888888888']);
+        $this->assertSame($unknown->getSession()->get('status'), $nonClient->getSession()->get('status'));
+        Http::assertNothingSent();
+    }
+
     private function createClient(): User
     {
         $user = User::factory()->create();
