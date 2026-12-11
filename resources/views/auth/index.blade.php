@@ -14,6 +14,9 @@
             @if (session('error'))
                 <p class="mt-3 text-center text-sm text-red-600">{{ session('error') }}</p>
             @endif
+            @if (session('status'))
+                <p class="mt-3 text-center text-sm text-green-700">{{ session('status') }}</p>
+            @endif
         </div>
 
         <div class="mx-auto w-full max-w-sm mt-8">
@@ -35,6 +38,7 @@
                     <input id="password" name="password" type="password" required
                         class="block w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-base text-gray-900 placeholder-gray-400 focus:border-green-500 focus:ring-green-500 shadow-sm"
                         placeholder="Sua senha" />
+                    <a href="{{ route('password.request') }}" class="mt-2 inline-block text-sm font-medium text-green-600 hover:text-green-500">Esqueci minha senha</a>
                     @error('password')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror

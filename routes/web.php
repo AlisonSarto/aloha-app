@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 
 use App\Http\Controllers\HomeController;
 
@@ -35,6 +36,12 @@ Route::controller(AuthController::class)
     ->group(function () {
         Route::get('/login', 'form')->name('login');
         Route::post('/login', 'login');
+        Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+        Route::post('/forgot-password', [PasswordResetController::class, 'sendLink'])
+            ->middleware('throttle:5,1')->name('password.email');
+        Route::get('/reset-password/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+        Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+            ->middleware('throttle:10,1')->name('password.update');
         Route::get('/register', 'registerForm')->name('register');
         Route::post('/register', 'register');
         Route::post('/logout', 'logout')->name('logout');

@@ -32,6 +32,7 @@ return [
     'botconversa' => [
         "webhooks" => [
             'new_order' => env('BOTCONVERSA_NEW_ORDER_HOOK'),
+            'password_reset' => env('BOTCONVERSA_PASSWORD_RESET_WEBHOOK'),
         ],
     ]
 
