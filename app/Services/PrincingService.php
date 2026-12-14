@@ -6,7 +6,7 @@ use App\Models\Store;
 
 class PrincingService
 {
-    public function calculate(Store $store, int $quantity)
+    public function calculate(Store $store, int $quantity, string $productName = '')
     {
         $priceTable = $store->priceTable;
 
@@ -22,7 +22,7 @@ class PrincingService
             throw new \Exception('Nenhuma faixa de preço encontrada.');
         }
 
-        $unit_price = (float) $range->unit_price * $store->unitsPerPack();
+        $unit_price = (float) $range->unit_price * ProductQuantity::fromName($productName);
 
         return [
             'unit_price' => $unit_price,

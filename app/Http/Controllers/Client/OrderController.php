@@ -9,6 +9,7 @@ use App\Models\DeliveryConfig;
 use App\Services\CommissionService;
 use App\Services\GestaoClickService;
 use App\Services\BotconversaService;
+use App\Services\ProductQuantity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -54,6 +55,7 @@ class OrderController extends Controller
             ->map(fn($p) => [
                 'id'    => $p['id'],
                 'name'  => $p['nome'],
+                'units' => ProductQuantity::fromName($p['nome']),
                 'color' => $this->flavorColor($p['nome']),
                 'emoji' => $this->flavorEmoji($p['nome']),
             ])
@@ -66,7 +68,7 @@ class OrderController extends Controller
             ->map(fn($r) => [
                 'min_quantity' => $r->min_quantity,
                 'max_quantity' => $r->max_quantity,
-                'unit_price'   => (float) $r->unit_price * $store->unitsPerPack(),
+                'unit_price'   => (float) $r->unit_price,
             ])
             ->values()
             ->toArray();
@@ -92,6 +94,26 @@ class OrderController extends Controller
         ]);
 
         $store = activeStore();
+        $products = collect($this->gestaoClick->getProducts($store->gestao_click_id))->keyBy('id');
+        $totalQuantity = collect($validated['flavors'])->sum('qty');
+        $priceRange = $store->priceTable->ranges()
+            ->where('min_quantity', '<=', $totalQuantity)
+            ->where(function ($query) use ($totalQuantity) {
+                $query->whereNull('max_quantity')->orWhere('max_quantity', '>=', $totalQuantity);
+            })
+            ->orderByDesc('min_quantity')
+            ->first();
+        $unitPrice = (float) ($priceRange->unit_price ?? 0);
+        $items = collect($validated['flavors'])->map(function ($flavor) use ($products) {
+            $name = $products->get($flavor['id'])['nome'] ?? '';
+
+            return [
+                'produto_id' => $flavor['id'],
+                'quantidade' => $flavor['qty'],
+                'unidades' => ProductQuantity::fromName($name),
+            ];
+        });
+        $subtotal = $items->sum(fn ($item) => $item['quantidade'] * $item['unidades'] * $unitPrice);
 
         // ── Coupon handling ────────────────────────────────────────────────────
         $couponData = null;
@@ -100,7 +122,7 @@ class OrderController extends Controller
             $coupon = Coupon::where('code', strtoupper($validated['coupon_code']))->first();
 
             if ($coupon) {
-                $subtotal = (float) ($validated['subtotal'] ?? 0);
+                // Always validate coupons against the price calculated from the selected products.
                 $shipping = (float) ($validated['shipping'] ?? (float) $store->shipping_amount);
                 $error    = $coupon->validate($store, $subtotal, $validated['delivery_type'], auth()->id());
 
@@ -125,10 +147,7 @@ class OrderController extends Controller
             'forma_pagamento' => $validated['payment'],
             'tipo_entrega'    => $validated['delivery_type'] === 'delivery' ? 'entrega' : 'retirada',
             'observacao'      => $validated['notes'] ?? '',
-            'itens'           => collect($validated['flavors'])->map(fn($f) => [
-                'produto_id' => $f['id'],
-                'quantidade' => $f['qty'],
-            ])->toArray(),
+            'itens'           => $items->toArray(),
             'coupon_discount'       => $couponData ? $couponData['discount'] : 0.0,
             'coupon_discount_value' => $couponData ? $couponData['discount_value'] : 0.0,
             'coupon_type'           => $couponData ? $couponData['coupon']->discount_type : null,
