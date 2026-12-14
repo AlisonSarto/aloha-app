@@ -89,11 +89,16 @@
                         {{-- Icon + name --}}
                         <div class="flex items-center gap-3 min-w-0">
                             <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl flex-shrink-0"
-                                 style="background-color: {{ $flavor['color'] }}22;">
+                                 style="background-color: {{ $flavor['featured'] ? $flavor['color'] : $flavor['color'] . '22' }};">
                                 {{ $flavor['emoji'] }}
                             </div>
                             <div class="min-w-0">
-                                <p class="font-semibold text-gray-900 text-sm">{{ $flavor['name'] }}</p>
+                                <p class="font-semibold text-gray-900 text-sm">
+                                    {{ $flavor['name'] }}
+                                    @if ($flavor['featured'])
+                                        <span class="ml-1 inline-flex items-center rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold tracking-wide text-sky-700">NOVIDADE</span>
+                                    @endif
+                                </p>
                                 <p class="text-xs text-gray-400 mt-0.5 truncate" id="phint-{{ $flavor['id'] }}">—</p>
                             </div>
                         </div>

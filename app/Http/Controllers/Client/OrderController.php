@@ -51,14 +51,19 @@ class OrderController extends Controller
         $store  = activeStore();
         $result = $this->gestaoClick->getProducts($store->gestao_click_id);
 
-        $flavors = collect($result)
+        [$featuredFlavors, $otherFlavors] = collect($result)
             ->map(fn($p) => [
                 'id'    => $p['id'],
                 'name'  => $p['nome'],
                 'units' => ProductQuantity::fromName($p['nome']),
                 'color' => $this->flavorColor($p['nome']),
                 'emoji' => $this->flavorEmoji($p['nome']),
+                'featured' => $this->isAgaveBuscaBrisa($p['nome']),
             ])
+            ->partition(fn($flavor) => $flavor['featured']);
+
+        $flavors = $featuredFlavors
+            ->concat($otherFlavors)
             ->values()
             ->toArray();
 
@@ -233,6 +238,10 @@ class OrderController extends Controller
     {
         $n = mb_strtolower($name);
 
+        if ($this->isAgaveBuscaBrisa($name)) {
+            return '#bae6fd';
+        }
+
         return match (true) {
             str_contains($n, 'coco')     => '#f1f1f1',
             str_contains($n, 'ssego')    => '#ff7043',
@@ -251,6 +260,10 @@ class OrderController extends Controller
     {
         $n = mb_strtolower($name);
 
+        if ($this->isAgaveBuscaBrisa($name)) {
+            return '🍄';
+        }
+
         return match (true) {
             str_contains($n, 'coco')     => '🥥',
             str_contains($n, 'ssego')    => '🍑',
@@ -263,5 +276,10 @@ class OrderController extends Controller
             str_contains($n, 'pitaya')   => '🐉',
             default                      => '🍨',
         };
+    }
+
+    private function isAgaveBuscaBrisa(string $name): bool
+    {
+        return str_contains(mb_strtolower($name), 'agave busca brisa');
     }
 }
