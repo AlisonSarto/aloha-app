@@ -40,7 +40,7 @@
 
         @include('client.partials.navbar')
 
-        <div id="year-end-demand-modal" class="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gray-950/60 px-4 py-6 sm:py-10" role="dialog" aria-modal="true" aria-labelledby="year-end-demand-title">
+        <div id="year-end-demand-modal" class="hidden fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gray-950/60 px-4 py-6 sm:py-10" role="dialog" aria-modal="true" aria-labelledby="year-end-demand-title">
             <div class="relative my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
                 <button type="button" id="year-end-demand-close" aria-label="Fechar aviso" class="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full text-2xl leading-none text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-600">&times;</button>
 
@@ -60,6 +60,17 @@
             (() => {
                 const modal = document.getElementById('year-end-demand-modal');
                 const closeButton = document.getElementById('year-end-demand-close');
+                const storageKey = `year-end-demand-seen-{{ auth()->id() }}`;
+                const today = @json(now()->toDateString());
+
+                try {
+                    if (localStorage.getItem(storageKey) === today) return;
+                    localStorage.setItem(storageKey, today);
+                } catch (error) {
+                    // Keep the notice available when browser storage is disabled.
+                }
+
+                modal.classList.remove('hidden');
 
                 const closeModal = () => {
                     modal.remove();
