@@ -644,7 +644,8 @@
             const qty       = totalQty();
             const range     = getRange(qty);
             const unitPrice = range ? range.unit_price : null;
-            const subtotal  = unitPrice ? qty * unitPrice : 0;
+            const subtotal  = unitPrice ? FLAVORS.reduce((sum, flavor) =>
+                sum + (state.quantities[flavor.id] || 0) * unitPrice * flavor.units, 0) : 0;
 
             // Per-flavor price hints
             FLAVORS.forEach(f => {
@@ -652,7 +653,7 @@
                 if (!hint) return;
                 const q = state.quantities[f.id] || 0;
                 if (q > 0 && unitPrice) {
-                    hint.textContent = q + ' × ' + fmt(unitPrice) + ' = ' + fmt(q * unitPrice);
+                    hint.textContent = q + ' × ' + fmt(unitPrice * f.units) + ' = ' + fmt(q * unitPrice * f.units);
                     hint.className = 'text-xs text-green-600 mt-0.5 truncate font-medium';
                 } else {
                     hint.textContent = q > 0 ? '…' : '—';
@@ -896,7 +897,7 @@
                         '<span class="text-xs text-gray-400 flex-shrink-0">× ' + q + '</span>' +
                     '</div>' +
                     '<span class="text-sm font-semibold text-gray-900 ml-3 flex-shrink-0">' +
-                        fmt(q * uPrice) + '</span>';
+                        fmt(q * uPrice * f.units) + '</span>';
                 container.appendChild(row);
             });
 
@@ -1060,7 +1061,8 @@
         function getCartSubtotal() {
             const qty = totalQty();
             const range = getRange(qty);
-            return range ? range.unit_price * qty : 0;
+            return range ? FLAVORS.reduce((sum, flavor) =>
+                sum + (state.quantities[flavor.id] || 0) * range.unit_price * flavor.units, 0) : 0;
         }
 
         function getCartShipping() {

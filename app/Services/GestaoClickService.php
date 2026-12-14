@@ -287,14 +287,12 @@ class GestaoClickService
             ->orderByDesc('min_quantity')
             ->first();
 
-        $vlr_unitario = $priceRange
-            ? (float) $priceRange->unit_price * $store->unitsPerPack()
-            : 0.0;
+        $vlr_unitario = (float) ($priceRange->unit_price ?? 0);
 
         $pedido_formatado = collect($data['itens'])->map(fn($item) => [
             'produto_id'  => $item['produto_id'],
             'quantidade'  => $item['quantidade'],
-            'valor_venda' => $vlr_unitario,
+            'valor_venda' => $vlr_unitario * ($item['unidades'] ?? 28),
         ])->sortByDesc('quantidade')->values()->toArray();
 
         $vlr_frete = (float) $store->shipping_amount;
@@ -306,7 +304,10 @@ class GestaoClickService
             $coupon_discount = 0.0;
         }
 
-        $vlr_total = ($totalQty * $vlr_unitario) + $vlr_frete - $coupon_discount;
+        $subtotal = collect($data['itens'])->sum(
+            fn ($item) => $item['quantidade'] * $vlr_unitario * ($item['unidades'] ?? 28)
+        );
+        $vlr_total = $subtotal + $vlr_frete - $coupon_discount;
 
         if ($data['tipo_entrega'] === 'retirada') {
             $observacao = "\n>> RETIRADA NO LOCAL <<";
