@@ -878,7 +878,8 @@
             const qty         = totalQty();
             const range       = getRange(qty);
             const uPrice      = range ? range.unit_price : 0;
-            const subtotal    = uPrice * qty;
+            const subtotal    = FLAVORS.reduce((sum, flavor) =>
+                sum + (state.quantities[flavor.id] || 0) * uPrice * flavor.units, 0);
             const shippingBase = state.deliveryType === 'delivery' ? STORE.shipping_amount : 0;
 
             // Discount calculation
