@@ -243,6 +243,7 @@ class OrderController extends Controller
         }
 
         return match (true) {
+            str_contains($n, 'agave busca brisa') => '#38bdf8',
             str_contains($n, 'coco')     => '#f1f1f1',
             str_contains($n, 'ssego')    => '#ff7043',
             str_contains($n, 'morango')  => '#e91e63',
@@ -265,6 +266,7 @@ class OrderController extends Controller
         }
 
         return match (true) {
+            str_contains($n, 'agave busca brisa') => '🍄',
             str_contains($n, 'coco')     => '🥥',
             str_contains($n, 'ssego')    => '🍑',
             str_contains($n, 'morango')  => '🍓',
