@@ -122,6 +122,7 @@
                         items: [
                             { name: 'Comércios',        url: '/admin/stores',          icon: 'fa-store' },
                             { name: 'Tabela de Preços', url: '/admin/price-tables',    icon: 'fa-table' },
+                            { name: 'Configuração de Produtos', url: '/admin/products', icon: 'fa-box-open' },
                             { name: 'Cupons',           url: '/admin/coupons',         icon: 'fa-ticket' },
                             { name: 'Entrega',          url: '/admin/delivery-config', icon: 'fa-truck' },
                             { name: 'Webhooks',          url: '/admin/webhooks',        icon: 'fa-link' },
