@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CouponUsage;
 use App\Models\Coupon;
 use App\Models\DeliveryConfig;
+use App\Models\ProductVisibility;
 use App\Services\CommissionService;
 use App\Services\GestaoClickService;
 use App\Services\BotconversaService;
@@ -49,7 +50,11 @@ class OrderController extends Controller
     public function create()
     {
         $store  = activeStore();
-        $result = $this->gestaoClick->getProducts($store->gestao_click_id);
+        $visibility = ProductVisibility::query()->pluck('is_visible', 'product_id');
+        $result = collect($this->gestaoClick->getProducts($store->gestao_click_id))
+            ->filter(fn ($product) => (bool) ($visibility[$product['id']] ?? true))
+            ->values()
+            ->all();
 
         [$featuredFlavors, $otherFlavors] = collect($result)
             ->map(fn($p) => [
@@ -100,6 +105,13 @@ class OrderController extends Controller
 
         $store = activeStore();
         $products = collect($this->gestaoClick->getProducts($store->gestao_click_id))->keyBy('id');
+        $visibility = ProductVisibility::query()->pluck('is_visible', 'product_id');
+        $products = $products->filter(fn ($product) => (bool) ($visibility[$product['id']] ?? true));
+
+        $requestedIds = collect($validated['flavors'])->pluck('id')->map(fn ($id) => (string) $id);
+        if ($requestedIds->diff($products->keys()->map(fn ($id) => (string) $id))->isNotEmpty()) {
+            return response()->json(['message' => 'Um ou mais produtos não estão disponíveis para pedido.'], 422);
+        }
         $totalQuantity = collect($validated['flavors'])->sum('qty');
         $priceRange = $store->priceTable->ranges()
             ->where('min_quantity', '<=', $totalQuantity)

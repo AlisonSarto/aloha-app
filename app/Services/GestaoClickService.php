@@ -119,6 +119,16 @@ class GestaoClickService
             ? ['3608887', '6221256']
             : ['2571246'];
 
+        return $this->getProductsFromGroups($groupIds);
+    }
+
+    public function getProductCatalog(): array
+    {
+        return $this->getProductsFromGroups(['2571246', '3608887', '6221256']);
+    }
+
+    private function getProductsFromGroups(array $groupIds): array
+    {
         $products = [];
         foreach ($groupIds as $groupId) {
             $response = $this->client()

@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\CouponController as AdminCouponController;
 use App\Http\Controllers\Admin\CommissionController as AdminCommissionController;
 use App\Http\Controllers\Admin\SellerStoreClaimController as AdminSellerStoreClaimController;
 use App\Http\Controllers\Admin\BotconversaWebhookController;
+use App\Http\Controllers\Admin\ProductVisibilityController as AdminProductVisibilityController;
 
 use App\Http\Controllers\Client\OrderController as ClientOrderController;
 use App\Http\Controllers\Client\FinancialController as ClientFinancialController;
@@ -157,6 +158,9 @@ Route::middleware(['auth'])->group(function() {
                 });
 
             // Delivery Config
+            Route::get('/products', [AdminProductVisibilityController::class, 'index'])->name('products.index');
+            Route::put('/products', [AdminProductVisibilityController::class, 'update'])->name('products.update');
+
             Route::get('/webhooks', [BotconversaWebhookController::class, 'index'])->name('webhooks.index');
             Route::put('/webhooks/{webhook}', [BotconversaWebhookController::class, 'update'])->name('webhooks.update');
             Route::post('/webhooks/{webhook}/test', [BotconversaWebhookController::class, 'test'])->name('webhooks.test');
