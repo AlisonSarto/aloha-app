@@ -24,7 +24,7 @@ class AdminProductVisibilityTest extends TestCase
     public function test_admin_can_save_product_visibility_and_it_is_shown_after_reload(): void
     {
         $this->mock(GestaoClickService::class, function ($mock) {
-            $mock->shouldReceive('getProductCatalog')->twice()->andReturn([
+            $mock->shouldReceive('getProductCatalog')->times(3)->andReturn([
                 ['id' => 'product-visible', 'nome' => 'Coco'],
                 ['id' => 'product-hidden', 'nome' => 'Morango'],
             ]);
