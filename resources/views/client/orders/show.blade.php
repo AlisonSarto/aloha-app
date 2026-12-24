@@ -70,7 +70,7 @@
                 <h1 class="text-2xl font-bold text-gray-900">Pedido #{{ $order['codigo'] }}</h1>
                 <p class="mt-0.5 text-sm text-gray-500">
                     Emitido em {{ $orderDate }}
-                    @if ($deliveryDate) · Entrega {{ $deliveryDate }} @endif
+                    @if ($deliveryDate) · {{ $isRetirada ? 'Retirada' : 'Entrega' }} {{ $deliveryDate }} @endif
                 </p>
             </div>
             <span class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold {{ $statusConfig['class'] }}">

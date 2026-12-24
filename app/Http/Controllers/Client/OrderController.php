@@ -44,13 +44,18 @@ class OrderController extends Controller
     public function create()
     {
         $deliveryConfig = DeliveryConfig::current();
-        if ($deliveryConfig->isOrderingPaused()) {
+        $orderingPaused = $deliveryConfig->isOrderingPaused();
+        $pickupOnly = $deliveryConfig->allowsPickupOnlyOrders();
+        $pauseMessage = $deliveryConfig->pause_message;
+        $pauseEndsAt = $deliveryConfig->pauseStatus() === 'scheduled'
+            ? $deliveryConfig->scheduled_pause_ends_at
+            : $deliveryConfig->manual_pause_until;
+        if ($orderingPaused && ! $pickupOnly) {
             return view('client.orders.create', [
                 'orderingPaused' => true,
-                'pauseMessage' => $deliveryConfig->pause_message,
-                'pauseEndsAt' => $deliveryConfig->pauseStatus() === 'scheduled'
-                    ? $deliveryConfig->scheduled_pause_ends_at
-                    : $deliveryConfig->manual_pause_until,
+                'pickupOnly' => false,
+                'pauseMessage' => $pauseMessage,
+                'pauseEndsAt' => $pauseEndsAt,
             ]);
         }
 
@@ -90,13 +95,14 @@ class OrderController extends Controller
 
         $orderingPaused = false;
 
-        return view('client.orders.create', compact('flavors', 'priceRangesData', 'store', 'deliveryConfig', 'orderingPaused'));
+        return view('client.orders.create', compact('flavors', 'priceRangesData', 'store', 'deliveryConfig', 'orderingPaused', 'pickupOnly', 'pauseMessage', 'pauseEndsAt'));
     }
 
     public function store(Request $request): JsonResponse
     {
         $deliveryConfig = DeliveryConfig::current();
-        if ($deliveryConfig->isOrderingPaused()) {
+        $pickupOnly = $deliveryConfig->allowsPickupOnlyOrders();
+        if ($deliveryConfig->isOrderingPaused() && ! $pickupOnly) {
             return response()->json([
                 'message' => $deliveryConfig->pause_message,
                 'ordering_paused' => true,
@@ -115,6 +121,14 @@ class OrderController extends Controller
             'subtotal'      => 'nullable|numeric|min:0',
             'shipping'      => 'nullable|numeric|min:0',
         ]);
+
+        if ($pickupOnly && $validated['delivery_type'] !== 'pickup') {
+            return response()->json(['message' => 'Durante a pausa, os pedidos estão disponíveis somente para retirada.'], 422);
+        }
+
+        if ($pickupOnly && ! $request->boolean('pickup_confirmed')) {
+            return response()->json(['message' => 'Confirme que fará a retirada antes de continuar.'], 422);
+        }
 
         $store = activeStore();
         $products = collect(app(GestaoClickService::class)->getProducts($store->gestao_click_id))->keyBy('id');

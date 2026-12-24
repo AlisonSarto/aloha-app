@@ -58,4 +58,21 @@ class DeliveryConfigPauseTest extends TestCase
 
         $this->assertSame('open', $config->pauseStatus());
     }
+
+    public function test_pickup_only_orders_are_allowed_only_during_an_enabled_pause(): void
+    {
+        $config = new DeliveryConfig([
+            'manual_pause' => true,
+            'pickup_only_during_pause' => true,
+        ]);
+
+        $this->assertTrue($config->allowsPickupOnlyOrders());
+
+        $config->pickup_only_during_pause = false;
+        $this->assertFalse($config->allowsPickupOnlyOrders());
+
+        $config->manual_pause = false;
+        $config->pickup_only_during_pause = true;
+        $this->assertFalse($config->allowsPickupOnlyOrders());
+    }
 }

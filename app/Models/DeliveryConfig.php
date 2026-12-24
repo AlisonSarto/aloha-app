@@ -10,12 +10,14 @@ class DeliveryConfig extends Model
     protected $fillable = [
         'delivery_days', 'lead_days', 'late_direction', 'manual_pause',
         'manual_pause_until', 'scheduled_pause_starts_at', 'scheduled_pause_ends_at', 'pause_message',
+        'pickup_only_during_pause',
     ];
 
     protected $casts = [
         'delivery_days' => 'array',
         'lead_days' => 'integer',
         'manual_pause' => 'boolean',
+        'pickup_only_during_pause' => 'boolean',
         'manual_pause_until' => 'datetime',
         'scheduled_pause_starts_at' => 'datetime',
         'scheduled_pause_ends_at' => 'datetime',
@@ -52,5 +54,10 @@ class DeliveryConfig extends Model
     public function isOrderingPaused(?Carbon $at = null): bool
     {
         return $this->pauseStatus($at) !== 'open';
+    }
+
+    public function allowsPickupOnlyOrders(?Carbon $at = null): bool
+    {
+        return $this->isOrderingPaused($at) && $this->pickup_only_during_pause;
     }
 }
