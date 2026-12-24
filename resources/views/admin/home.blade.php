@@ -18,6 +18,20 @@
         </div>
     </div>
 
+    @php
+        $pauseStatus = $deliveryConfig->pauseStatus();
+    @endphp
+    <a href="{{ route('admin.delivery-config.edit') }}" class="mb-6 flex items-center justify-between gap-4 rounded-xl border px-4 py-3 {{ $pauseStatus === 'open' ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50' }}">
+        <div class="flex items-center gap-3">
+            <i class="fas {{ $pauseStatus === 'open' ? 'fa-circle-check text-green-700' : 'fa-pause-circle text-amber-700' }}"></i>
+            <div>
+                <p class="text-sm font-semibold {{ $pauseStatus === 'open' ? 'text-green-900' : 'text-amber-900' }}">{{ $pauseStatus === 'manual' ? 'Pedidos pausados manualmente' : ($pauseStatus === 'scheduled' ? 'Pedidos pausados por programação' : 'Recebimento de pedidos aberto') }}</p>
+                <p class="text-xs {{ $pauseStatus === 'open' ? 'text-green-700' : 'text-amber-700' }}">{{ $pauseStatus === 'open' ? 'Clientes podem enviar novos pedidos.' : 'Novos pedidos estão bloqueados.' }}</p>
+            </div>
+        </div>
+        <span class="text-xs font-semibold text-gray-600">Gerenciar <i class="fas fa-arrow-right ml-1"></i></span>
+    </a>
+
     {{-- Quick access cards --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
 
