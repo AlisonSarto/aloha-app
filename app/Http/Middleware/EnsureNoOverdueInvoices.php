@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\DeliveryConfig;
 use App\Services\GestaoClickService;
 use Closure;
 use Illuminate\Http\Request;
@@ -10,20 +11,23 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureNoOverdueInvoices
 {
-    public function __construct(private GestaoClickService $gc) {}
-
     public function handle(Request $request, Closure $next): Response
     {
+        if (DeliveryConfig::current()->isOrderingPaused()) {
+            return $next($request);
+        }
+
         $store = activeStore();
 
         if (! $store) {
             return $next($request);
         }
 
-        $cacheKey  = "store_overdue_boletos_{$store->id}";
+        $cacheKey = "store_overdue_boletos_{$store->id}";
         $hasOverdue = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($store) {
             try {
-                $atrasados = $this->gc->getRecebimentos($store->gestao_click_id, 'at');
+                $atrasados = app(GestaoClickService::class)->getRecebimentos($store->gestao_click_id, 'at');
+
                 return count($atrasados) > 0;
             } catch (\Throwable) {
                 // If the API is unavailable, don't block the user

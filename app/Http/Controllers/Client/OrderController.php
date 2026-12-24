@@ -17,18 +17,12 @@ use Throwable;
 
 class OrderController extends Controller
 {
-    public function __construct(
-        private GestaoClickService $gestaoClick,
-        private BotconversaService $botconversa,
-        private CommissionService  $commission,
-    ) {}
-
     public function index(Request $request)
     {
         $store  = activeStore();
         $page   = max(1, (int) $request->get('page', 1));
 
-        $result = $this->gestaoClick->getOrders($store->gestao_click_id, $page);
+        $result = app(GestaoClickService::class)->getOrders($store->gestao_click_id, $page);
 
         $orders      = $result['data'];
         $meta        = $result['meta'];
@@ -41,7 +35,7 @@ class OrderController extends Controller
 
     public function show(string $id)
     {
-        $response = $this->gestaoClick->getOrder($id);
+        $response = app(GestaoClickService::class)->getOrder($id);
         $order    = $response['data'];
 
         return view('client.orders.show', compact('order'));
@@ -49,9 +43,20 @@ class OrderController extends Controller
 
     public function create()
     {
+        $deliveryConfig = DeliveryConfig::current();
+        if ($deliveryConfig->isOrderingPaused()) {
+            return view('client.orders.create', [
+                'orderingPaused' => true,
+                'pauseMessage' => $deliveryConfig->pause_message,
+                'pauseEndsAt' => $deliveryConfig->pauseStatus() === 'scheduled'
+                    ? $deliveryConfig->scheduled_pause_ends_at
+                    : $deliveryConfig->manual_pause_until,
+            ]);
+        }
+
         $store  = activeStore();
         $visibility = ProductVisibility::query()->pluck('is_visible', 'product_id');
-        $result = collect($this->gestaoClick->getProducts($store->gestao_click_id))
+        $result = collect(app(GestaoClickService::class)->getProducts($store->gestao_click_id))
             ->filter(fn ($product) => (bool) ($visibility[$product['id']] ?? true))
             ->values()
             ->all();
@@ -83,13 +88,21 @@ class OrderController extends Controller
             ->values()
             ->toArray();
 
-        $deliveryConfig = DeliveryConfig::current();
+        $orderingPaused = false;
 
-        return view('client.orders.create', compact('flavors', 'priceRangesData', 'store', 'deliveryConfig'));
+        return view('client.orders.create', compact('flavors', 'priceRangesData', 'store', 'deliveryConfig', 'orderingPaused'));
     }
 
     public function store(Request $request): JsonResponse
     {
+        $deliveryConfig = DeliveryConfig::current();
+        if ($deliveryConfig->isOrderingPaused()) {
+            return response()->json([
+                'message' => $deliveryConfig->pause_message,
+                'ordering_paused' => true,
+            ], 423);
+        }
+
         $validated = $request->validate([
             'flavors'       => 'required|array|min:1',
             'flavors.*.id'  => 'required|string',
@@ -104,7 +117,7 @@ class OrderController extends Controller
         ]);
 
         $store = activeStore();
-        $products = collect($this->gestaoClick->getProducts($store->gestao_click_id))->keyBy('id');
+        $products = collect(app(GestaoClickService::class)->getProducts($store->gestao_click_id))->keyBy('id');
         $visibility = ProductVisibility::query()->pluck('is_visible', 'product_id');
         $products = $products->filter(fn ($product) => (bool) ($visibility[$product['id']] ?? true));
 
@@ -159,7 +172,7 @@ class OrderController extends Controller
             }
         }
 
-        $result = $this->gestaoClick->createOrder($store->gestao_click_id, [
+        $result = app(GestaoClickService::class)->createOrder($store->gestao_click_id, [
             'data_entrega'    => $validated['delivery_date'],
             'forma_pagamento' => $validated['payment'],
             'tipo_entrega'    => $validated['delivery_type'] === 'delivery' ? 'entrega' : 'retirada',
@@ -184,7 +197,7 @@ class OrderController extends Controller
         // ── Record seller commission ───────────────────────────────────────────
         if (!empty($result['data']['id'])) {
             try {
-                $this->commission->recordOrderCommission(
+                app(CommissionService::class)->recordOrderCommission(
                     store:               $store,
                     gestaoClickOrderId:  (string) $result['data']['id'],
                     saleValue:           (float)  ($result['data']['valor_total'] ?? 0),
@@ -206,7 +219,7 @@ class OrderController extends Controller
 
         if ($phone !== '' && $saleId !== '' && $saleCode !== '') {
             try {
-                $botconversaResult = $this->botconversa->newOrderNotification(
+                $botconversaResult = app(BotconversaService::class)->newOrderNotification(
                     $phone,
                     $saleId,
                     $saleCode,

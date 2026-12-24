@@ -17,9 +17,53 @@
             </div>
         @endif
 
+        @php
+            $pauseStatus = $config->pauseStatus();
+        @endphp
+        <div class="mb-5 flex items-center gap-3 rounded-xl border px-4 py-3 {{ $pauseStatus === 'open' ? 'border-green-200 bg-green-50 text-green-800' : 'border-amber-200 bg-amber-50 text-amber-900' }}">
+            <i class="fas {{ $pauseStatus === 'open' ? 'fa-circle-check' : 'fa-pause-circle' }}"></i>
+            <div>
+                <p class="text-sm font-semibold">{{ $pauseStatus === 'manual' ? 'Pedidos pausados manualmente' : ($pauseStatus === 'scheduled' ? 'Pedidos pausados por programação' : 'Recebimento de pedidos aberto') }}</p>
+                <p class="text-xs opacity-80">{{ $pauseStatus === 'open' ? 'Clientes podem enviar novos pedidos.' : 'Novos pedidos estão bloqueados para os clientes.' }}</p>
+            </div>
+        </div>
+
         <form method="POST" action="{{ route('admin.delivery-config.update') }}">
             @csrf
             @method('PUT')
+
+            <div class="rounded-xl bg-white shadow-sm ring-1 ring-black/5 p-6 mb-4">
+                <div class="flex items-center gap-2 mb-1">
+                    <i class="fas fa-store-slash text-amber-600 text-sm"></i>
+                    <h2 class="text-sm font-semibold text-gray-900">Recebimento de pedidos</h2>
+                </div>
+                <p class="text-xs text-gray-500 mb-4 ml-5">Pause manualmente ou programe um período. A retomada acontece automaticamente no horário final.</p>
+
+                <label class="flex items-center gap-3 rounded-lg bg-gray-50 p-3">
+                    <input type="checkbox" name="manual_pause" value="1" {{ old('manual_pause', $pauseStatus === 'manual') ? 'checked' : '' }} class="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500">
+                    <span class="text-sm font-medium text-gray-800">Pausar pedidos agora</span>
+                </label>
+                <label class="mt-3 block text-xs font-medium text-gray-600">Retomar automaticamente em (opcional)
+                    <input type="datetime-local" name="manual_pause_until" value="{{ old('manual_pause_until', $pauseStatus === 'manual' ? $config->manual_pause_until?->format('Y-m-d\\TH:i') : null) }}" class="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                </label>
+                @error('manual_pause_until') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                    <label class="text-xs font-medium text-gray-600">Início da pausa programada
+                        <input type="datetime-local" name="scheduled_pause_starts_at" value="{{ old('scheduled_pause_starts_at', $config->scheduled_pause_starts_at?->format('Y-m-d\\TH:i')) }}" class="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    </label>
+                    <label class="text-xs font-medium text-gray-600">Fim da pausa programada
+                        <input type="datetime-local" name="scheduled_pause_ends_at" value="{{ old('scheduled_pause_ends_at', $config->scheduled_pause_ends_at?->format('Y-m-d\\TH:i')) }}" class="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                    </label>
+                </div>
+                @error('scheduled_pause_starts_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('scheduled_pause_ends_at') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                <label class="mt-4 block text-xs font-medium text-gray-600">Mensagem exibida aos clientes
+                    <textarea name="pause_message" rows="3" maxlength="500" required class="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">{{ old('pause_message', $config->pause_message ?? 'No momento não estamos recebendo pedidos. Voltaremos em breve!') }}</textarea>
+                </label>
+                @error('pause_message') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
 
             {{-- Dias de entrega --}}
             <div class="rounded-xl bg-white shadow-sm ring-1 ring-black/5 p-6 mb-4">

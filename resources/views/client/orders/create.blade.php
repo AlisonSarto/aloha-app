@@ -4,6 +4,23 @@
 
 @section('content')
 
+    @if ($orderingPaused ?? false)
+        <div class="mx-auto max-w-2xl rounded-2xl border border-amber-300 bg-amber-50 p-8 text-center shadow-sm" role="status">
+            <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <i class="fas fa-store-slash text-2xl"></i>
+            </div>
+            <p class="mb-2 text-xs font-bold uppercase tracking-widest text-amber-700">Atendimento temporariamente pausado</p>
+            <h1 class="mb-3 text-2xl font-bold text-gray-900">Não estamos recebendo pedidos agora</h1>
+            <p class="text-sm leading-relaxed text-gray-700">{{ $pauseMessage }}</p>
+            @if ($pauseEndsAt)
+                <p class="mt-4 text-xs font-medium text-amber-800">Previsão de retomada: {{ $pauseEndsAt->format('d/m/Y \\à\\s H:i') }}</p>
+            @endif
+            <a href="{{ route('client.orders.index') }}" class="mt-6 inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white hover:bg-green-700">
+                <i class="fas fa-list-check"></i> Ver meus pedidos
+            </a>
+        </div>
+    @else
+
     {{-- Flatpickr --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -1251,4 +1268,5 @@
         });
     </script>
 
+    @endif
 @endsection
