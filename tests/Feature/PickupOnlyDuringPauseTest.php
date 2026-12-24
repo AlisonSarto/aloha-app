@@ -46,10 +46,12 @@ class PickupOnlyDuringPauseTest extends TestCase
         ]);
 
         $this->mock(GestaoClickService::class, function ($mock) {
-            $mock->shouldReceive('getProducts')->once()->andReturn([
+            $mock->shouldReceive('getProducts')->twice()->andReturn([
                 ['id' => 'pickup-product', 'nome' => 'Coco 50 unidades'],
             ]);
-            $mock->shouldNotReceive('createOrder');
+            $mock->shouldReceive('createOrder')->once()
+                ->withArgs(fn ($storeId, $data) => $storeId === 'test-store' && $data['tipo_entrega'] === 'retirada')
+                ->andReturn(['data' => ['id' => 'pickup-order', 'numero' => 'P123', 'valor_total' => 50]]);
         });
 
         $user = User::factory()->create();
@@ -92,6 +94,14 @@ class PickupOnlyDuringPauseTest extends TestCase
             'payment' => 'pix',
         ])->assertUnprocessable()
             ->assertJson(['message' => 'Confirme que fará a retirada antes de continuar.']);
+
+        $this->withSession(['store_id' => $store->id])->postJson(route('client.orders.store'), [
+            'flavors' => [['id' => 'pickup-product', 'qty' => 1]],
+            'delivery_type' => 'pickup',
+            'pickup_confirmed' => true,
+            'delivery_date' => now()->addDay()->toDateString(),
+            'payment' => 'pix',
+        ])->assertOk()->assertJson(['success' => true, 'order_id' => 'pickup-order']);
 
         $this->assertTrue(DeliveryConfig::current()->allowsPickupOnlyOrders());
     }
