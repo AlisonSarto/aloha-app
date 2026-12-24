@@ -84,7 +84,7 @@
                             <p class="font-semibold text-gray-900">Pedido #{{ $order['codigo'] }}</p>
                             <p class="mt-0.5 text-xs text-gray-400">
                                 {{ $orderDate }}
-                                @if ($deliveryDate) · Entrega {{ $deliveryDate }} @endif
+                                @if ($deliveryDate) · {{ $isRetirada ? 'Retirada' : 'Entrega' }} {{ $deliveryDate }} @endif
                                 · {{ $isRetirada ? 'Retirada' : 'Entrega' }}
                             </p>
                         </div>

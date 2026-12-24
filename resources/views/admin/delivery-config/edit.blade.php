@@ -24,7 +24,7 @@
             <i class="fas {{ $pauseStatus === 'open' ? 'fa-circle-check' : 'fa-pause-circle' }}"></i>
             <div>
                 <p class="text-sm font-semibold">{{ $pauseStatus === 'manual' ? 'Pedidos pausados manualmente' : ($pauseStatus === 'scheduled' ? 'Pedidos pausados por programação' : 'Recebimento de pedidos aberto') }}</p>
-                <p class="text-xs opacity-80">{{ $pauseStatus === 'open' ? 'Clientes podem enviar novos pedidos.' : 'Novos pedidos estão bloqueados para os clientes.' }}</p>
+                <p class="text-xs opacity-80">{{ $pauseStatus === 'open' ? 'Clientes podem enviar novos pedidos.' : ($config->pickup_only_during_pause ? 'Entregas pausadas; clientes podem pedir para retirar.' : 'Novos pedidos estão bloqueados para os clientes.') }}</p>
             </div>
         </div>
 
@@ -42,6 +42,13 @@
                 <label class="flex items-center gap-3 rounded-lg bg-gray-50 p-3">
                     <input type="checkbox" name="manual_pause" value="1" {{ old('manual_pause', $pauseStatus === 'manual') ? 'checked' : '' }} class="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500">
                     <span class="text-sm font-medium text-gray-800">Pausar pedidos agora</span>
+                </label>
+                <label class="mt-3 flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-3">
+                    <input type="checkbox" name="pickup_only_during_pause" value="1" {{ old('pickup_only_during_pause', $config->pickup_only_during_pause) ? 'checked' : '' }} class="mt-0.5 h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500">
+                    <span>
+                        <span class="block text-sm font-medium text-gray-800">Aceitar pedidos somente para retirada durante a pausa</span>
+                        <span class="mt-0.5 block text-xs text-gray-600">As entregas ficam indisponíveis e o cliente precisa confirmar que fará a retirada.</span>
+                    </span>
                 </label>
                 <label class="mt-3 block text-xs font-medium text-gray-600">Retomar automaticamente em (opcional)
                     <input type="datetime-local" name="manual_pause_until" value="{{ old('manual_pause_until', $pauseStatus === 'manual' ? $config->manual_pause_until?->format('Y-m-d\\TH:i') : null) }}" class="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">

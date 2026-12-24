@@ -26,7 +26,7 @@
             <i class="fas {{ $pauseStatus === 'open' ? 'fa-circle-check text-green-700' : 'fa-pause-circle text-amber-700' }}"></i>
             <div>
                 <p class="text-sm font-semibold {{ $pauseStatus === 'open' ? 'text-green-900' : 'text-amber-900' }}">{{ $pauseStatus === 'manual' ? 'Pedidos pausados manualmente' : ($pauseStatus === 'scheduled' ? 'Pedidos pausados por programação' : 'Recebimento de pedidos aberto') }}</p>
-                <p class="text-xs {{ $pauseStatus === 'open' ? 'text-green-700' : 'text-amber-700' }}">{{ $pauseStatus === 'open' ? 'Clientes podem enviar novos pedidos.' : 'Novos pedidos estão bloqueados.' }}</p>
+                <p class="text-xs {{ $pauseStatus === 'open' ? 'text-green-700' : 'text-amber-700' }}">{{ $pauseStatus === 'open' ? 'Clientes podem enviar novos pedidos.' : ($deliveryConfig->pickup_only_during_pause ? 'Entregas pausadas; pedidos para retirada liberados.' : 'Novos pedidos estão bloqueados.') }}</p>
             </div>
         </div>
         <span class="text-xs font-semibold text-gray-600">Gerenciar <i class="fas fa-arrow-right ml-1"></i></span>

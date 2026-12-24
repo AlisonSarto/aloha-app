@@ -21,6 +21,25 @@
         </div>
     @else
 
+    @if ($pickupOnly ?? false)
+        <div class="mb-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900" role="status">
+            <p class="font-semibold"><i class="fas fa-store mr-2"></i>Estamos sem entregas no momento</p>
+            <p class="mt-1 text-sm">Você pode fazer seu pedido e retirar no local. {{ $pauseMessage }}</p>
+        </div>
+        <div id="pickup-confirmation" class="fixed inset-0 z-[1200] flex items-center justify-center bg-gray-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="pickup-confirmation-title">
+            <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+                <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 text-green-700"><i class="fas fa-store text-xl"></i></div>
+                <h2 id="pickup-confirmation-title" class="text-xl font-bold text-gray-900">Pedido somente para retirada</h2>
+                <p class="mt-2 text-sm leading-relaxed text-gray-600">As entregas estão pausadas. Este pedido deverá ser retirado no local; não será possível escolher entrega.</p>
+                <label class="mt-5 flex items-start gap-3 rounded-xl bg-gray-50 p-3 text-sm text-gray-800">
+                    <input id="pickup-confirmed" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500">
+                    <span>Entendi que farei a retirada do pedido no local.</span>
+                </label>
+                <button id="pickup-confirm-button" type="button" disabled class="mt-4 w-full rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Continuar para o pedido</button>
+            </div>
+        </div>
+    @endif
+
     {{-- Flatpickr --}}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -192,8 +211,8 @@
                     <i class="fas fa-truck text-green-600 mr-1.5"></i> Tipo de entrega
                 </h3>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <button type="button" id="btn-delivery"
+                <div class="grid {{ ($pickupOnly ?? false) ? 'grid-cols-1' : 'grid-cols-2' }} gap-3">
+                    <button type="button" id="btn-delivery" @if ($pickupOnly ?? false) style="display: none" @endif
                             onclick="setDeliveryType('delivery')"
                             class="flex flex-col items-center gap-2 rounded-xl border-2 border-green-500 bg-green-50 p-4 transition-all">
                         <i class="fas fa-truck text-2xl text-green-600"></i>
@@ -202,7 +221,7 @@
 
                     <button type="button" id="btn-pickup"
                             onclick="setDeliveryType('pickup')"
-                            class="flex flex-col items-center gap-2 rounded-xl border-2 border-gray-200 bg-white p-4 transition-all hover:border-gray-300">
+                            class="flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all {{ ($pickupOnly ?? false) ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-white hover:border-gray-300' }}">
                         <i class="fas fa-store text-2xl text-gray-400"></i>
                         <span class="text-sm font-semibold text-gray-500">Retirada</span>
                     </button>
@@ -605,12 +624,13 @@
         const state = {
             step:         1,
             quantities:   {},
-            deliveryType: 'delivery',
+            deliveryType: @json(($pickupOnly ?? false) ? 'pickup' : 'delivery'),
             deliveryDate: '',
             payment:      '',
             notes:        '',
             coupon:       null,
         };
+        let pickupConfirmed = false;
 
         FLAVORS.forEach(f => { state.quantities[f.id] = 0; });
 
@@ -754,6 +774,7 @@
 
         // ── DELIVERY TYPE ─────────────────────────────────────────────────────
         function setDeliveryType(type) {
+            if (@json((bool) ($pickupOnly ?? false)) && type !== 'pickup') return;
             state.deliveryType = type;
             const isDelivery = type === 'delivery';
 
@@ -994,6 +1015,7 @@
                 body: JSON.stringify({
                     flavors,
                     delivery_type: state.deliveryType,
+                    pickup_confirmed: pickupConfirmed,
                     delivery_date: state.deliveryDate,
                     payment:       state.payment,
                     notes:         state.notes,
@@ -1232,6 +1254,19 @@
 
         // ── INIT ──────────────────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
+            if (@json((bool) ($pickupOnly ?? false))) {
+                setDeliveryType('pickup');
+                const confirmation = document.getElementById('pickup-confirmation');
+                const checkbox = document.getElementById('pickup-confirmed');
+                const continueButton = document.getElementById('pickup-confirm-button');
+                checkbox.addEventListener('change', () => { continueButton.disabled = !checkbox.checked; });
+                continueButton.addEventListener('click', () => {
+                    if (checkbox.checked) {
+                        pickupConfirmed = true;
+                        confirmation.remove();
+                    }
+                });
+            }
             recalculate();
 
             fp = flatpickr('#delivery-date', {
